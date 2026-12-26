@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Комната после ремонта</title>
+<meta name="claude:search" content="Интерактивная 3D-модель комнаты после ремонта с мебелью: её можно вращать, осматривать изнутри, открывать дверь, включать свет, закрывать шторы, показывать размеры и нажимать на предметы, чтобы узнать о материале. Один экран, светлая комната с серым полом и тёмным диваном. Визуализация интерьера, планировщик комнаты, 3D-тур.">
+<meta name="description" content="3D-модель комнаты 255 × 354 см: отделка и расстановка мебели.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 28V4h24v24' fill='none' stroke='%23777' stroke-width='3'/%3E%3Cpath d='M11 28V12h10v16z' fill='%23d9480f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
+</head>
+<body>
+<h1>Комната после ремонта</h1>
+<canvas id="canvas" tabindex="0" aria-label="3D-модель комнаты. Перетаскивайте или используйте стрелки, чтобы повернуть, плюс и минус, чтобы приблизить. Нажмите на предмет, чтобы узнать о нём."></canvas>
+<img id="fallback" alt="Комната после ремонта" hidden>
+<p id="status" role="status">Загружаю комнату…</p>
+<div class="bar tools" id="tools">
+  <button id="btn-list" aria-expanded="false" aria-controls="panel">Что в комнате</button>
+  <button id="btn-door" aria-pressed="false">Открыть дверь</button>
+  <button id="btn-light" aria-pressed="false">Включить свет</button>
+  <button id="btn-curtain" aria-pressed="false">Закрыть шторы</button>
+  <button id="btn-furn" aria-pressed="true">Мебель</button>
+  <button id="btn-dims" aria-pressed="false">Размеры</button>
+</div>
+<div class="bar views" id="views" role="group" aria-label="Вид"></div>
+<aside id="panel" hidden>
+  <button id="close" aria-label="Закрыть">×</button>
+  <div id="card" aria-live="polite"></div>
+</aside>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

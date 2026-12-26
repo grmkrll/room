@@ -1,0 +1,38 @@
+/* Шрифт как в исходном плане: IBM Plex Sans. */
+@font-face{font-family:'IBM Plex Sans';font-weight:400;font-display:swap;src:url(../vendor/fonts/ibm-plex-sans-cyrillic-400-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'IBM Plex Sans';font-weight:400;font-display:swap;src:url(../vendor/fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:'IBM Plex Sans';font-weight:500;font-display:swap;src:url(../vendor/fonts/ibm-plex-sans-cyrillic-500-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'IBM Plex Sans';font-weight:500;font-display:swap;src:url(../vendor/fonts/ibm-plex-sans-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:'IBM Plex Sans';font-weight:600;font-display:swap;src:url(../vendor/fonts/ibm-plex-sans-cyrillic-600-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'IBM Plex Sans';font-weight:600;font-display:swap;src:url(../vendor/fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:'IBM Plex Sans';font-weight:700;font-display:swap;src:url(../vendor/fonts/ibm-plex-sans-cyrillic-700-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'IBM Plex Sans';font-weight:700;font-display:swap;src:url(../vendor/fonts/ibm-plex-sans-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212}
+:root{color-scheme:light dark;--stage:light-dark(#eceae7,#232427);--panel:light-dark(#fff,#1a1b1d);--ink:light-dark(#26272a,#f0efec);--mute:light-dark(#5b5d61,#b4b4b0);--line:light-dark(#dcdad6,#3a3b3e);--acc:#d9480f;--gut:max(12px,1.6vw)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--stage);color:var(--ink);font:16px/1.45 'IBM Plex Sans',system-ui,sans-serif}
+h1{position:absolute;left:-9999px}h2,h3,p{margin:0}
+button{font:inherit;color:inherit;min-height:44px;border:0;border-radius:9px;padding:0 14px;background:var(--panel);cursor:pointer;touch-action:manipulation;white-space:nowrap}
+button[aria-pressed=true],button[aria-expanded=true]{background:var(--ink);color:var(--panel)}
+@media(hover:hover){button:hover{box-shadow:inset 0 0 0 2px var(--ink)}}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}#canvas:focus-visible{outline-offset:-3px}
+#canvas,#fallback{position:fixed;inset:0;width:100%;height:100%;display:block;background:var(--stage);cursor:grab;touch-action:none}
+#canvas:active{cursor:grabbing}#fallback{object-fit:contain;cursor:auto}[hidden]{display:none!important}
+#status{position:fixed;inset:48% 16px auto;text-align:center;color:var(--mute);pointer-events:none}
+#status.note{inset:64px auto auto var(--gut);max-width:calc(100% - 2*var(--gut));text-align:left;background:var(--panel);color:var(--ink);border-radius:9px;padding:8px 14px}
+.bar{position:fixed;left:0;display:flex;gap:6px;padding:4px var(--gut);max-width:100%;overflow-x:auto;scrollbar-width:none}.bar>*{flex:none}
+.tools{top:8px}.views{bottom:max(8px,env(safe-area-inset-bottom))}
+aside{position:fixed;top:12px;right:var(--gut);bottom:12px;width:340px;display:flex;flex-direction:column;pointer-events:none}
+#card{pointer-events:auto;background:var(--panel);border-radius:14px;padding:14px;overflow-y:auto;max-height:100%}
+#close{position:absolute;z-index:1;top:8px;right:8px;width:44px;padding:0;font-size:26px;line-height:1;pointer-events:auto;background:var(--panel)}
+.big{display:block;background:#fff;border-radius:9px;overflow:hidden;margin-bottom:12px}.big>*{display:block;width:100%;height:220px;object-fit:contain}.big .cover{object-fit:cover}.big>svg{padding:16px}
+h2{font-size:23px;font-weight:600;line-height:1.15}.size{font-weight:600;margin-top:4px}#card p+p,.about{margin-top:8px;font-size:15px;color:var(--mute)}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.pick button{background:var(--stage);padding:0 12px;font-size:15px}.pick button[aria-pressed=true]{background:var(--ink)}
+.all{margin-top:14px;width:100%;background:var(--stage)}
+h3{font-size:15px;font-weight:500;color:var(--mute);margin:14px 6px 4px}h2+h3{margin-top:10px}
+.item{display:flex;width:100%;align-items:center;gap:12px;padding:4px 6px;text-align:left}.item i{width:38px;height:38px;border-radius:6px;background:#fff;overflow:hidden;flex:none;display:grid;place-items:center}.item i>*{width:38px;height:38px;object-fit:cover}
+@media(max-width:760px){
+aside{top:auto;left:0;right:0;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 56px);width:auto;max-height:44svh;padding:0 var(--gut)}
+#close{right:calc(var(--gut) + 6px)}
+.one{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:14px;align-content:start}.one .big{grid-row:1/span 9;margin:0}.one .big>*{height:112px}.one h2{font-size:20px;padding-right:44px}.one .pick,.one .all{grid-column:1/-1}.one .all{margin-top:12px}}
