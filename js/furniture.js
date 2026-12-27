@@ -1,6 +1,6 @@
 // Мебель. Каждый предмет построен лицом к +Z, начало – левый задний нижний угол, если смотреть спереди.
 import { THREE, mesh, box, rbox, group } from './kit.js';
-import { SOFA, DESK, SHELF, TV, WARDROBE, MONITOR, SCREENS, PRINTER, PS5, CURTAIN } from './data.js';
+import { SOFA, BED, PS_SHELF, DESK, SHELF, TV, WARDROBE, MONITOR, SCREENS, PRINTER, PS5, CURTAIN } from './data.js';
 
 const cyl = (r, h, mat, x, y, z, r2 = r) => mesh(new THREE.CylinderGeometry(r2, r, h, 32), mat, x, y, z);
 
@@ -39,6 +39,27 @@ export function makeSofa(M) {
   for (const x of [8, w - 8]) for (const z of [9, d - 9]) g.add(cyl(2.5, leg - 1, M.chrome, x, leg / 2 + .5, z), cyl(3.7, 1.2, M.chrome, x, .6, z, 3.3));
   for (const x of [30, w - 30]) g.add(cyl(2.3, leg, M.beech, x, leg / 2, d - 15));
   g.add(contact(w, d, .5)); return g;
+}
+
+/** Тот же диван, разложенный: спинка опущена вровень с сиденьем. X – вдоль окна, изголовье у X = 0, +Z – в комнату. */
+export function makeBed(M) {
+  const { w, d, h, back } = BED, g = group('sofa'), leg = 12, front = d - back;
+  const add = m => g.add(cmUV(m));
+  add(rbox(w - .6, h - leg - 8, back - .4, 1.6, M.sofa, w / 2, h - (h - leg - 8) / 2, back / 2));
+  add(rbox(w, h - leg, front - .4, 1.6, M.sofa, w / 2, (h + leg) / 2, back + front / 2));
+  for (const x of [8, w - 8]) for (const z of [9, d - 9]) { const H = z < back ? leg + 8 : leg; g.add(cyl(2.5, H - 1, M.chrome, x, H / 2 + .5, z), cyl(3.7, 1.2, M.chrome, x, .6, z, 3.3)); }
+  for (const x of [30, w - 30]) g.add(cyl(2.3, leg, M.beech, x, leg / 2, d - 15));
+  // одна подушка прислонена к стене, другая лежит под головой
+  const tall = cushion(71, 46, 19, M.sofa), flat = cushion(71, 46, 19, M.sofa);
+  tall.rotation.set(-.2, Math.PI / 2, 0, 'YXZ'); tall.position.set(13, h + 22.5, d / 2); flat.rotation.set(-Math.PI / 2 + .1, Math.PI / 2, 0, 'YXZ'); flat.position.set(47, h + 9.5, d / 2);
+  g.add(tall, flat, contact(w, d, .5)); return g;
+}
+
+/** Настенная полка под приставку. Начало – левый край у стены, верх полки на y = 0. */
+export function makePSShelf(M) {
+  const { w, d } = PS_SHELF, g = group('ps5', rbox(w, 2.2, d, .3, M.board, w / 2, -1.1, d / 2));
+  for (const x of [6, w - 6]) g.add(box(2, 9, .5, M.steel, x, -6.7, .25), box(2, .5, d - 6, M.steel, x, -2.45, (d - 6) / 2));
+  return g;
 }
 
 /** Фасад ящика с вырезом под пальцы. */

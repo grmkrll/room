@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ROOM, WINDOW, DOOR as D, DOOR_GAP, SWITCH, SOFA, DESK, SHELF, WARDROBE as C, TABLES, MATERIALS, TV, MONITOR, PRINTER, SCREENS, PS5, CHAIR, LAMP, CURTAIN, layout, strips } from '../js/data.js';
+import { ROOM, WINDOW, DOOR as D, DOOR_GAP, SWITCH, SOFA, DESK, SHELF, WARDROBE as C, TABLES, MATERIALS, TV, MONITOR, PRINTER, SCREENS, PS5, CHAIR, LAMP, BED, NOTE_TABLE, PS_SHELF, PLANS, FURNITURE, furniture, CURTAIN, layout, strips } from '../js/data.js';
 
+const r = v => Math.round(v * 100) / 100;
 test('размеры сходятся с планом', () => {
   assert.equal(WINDOW.x + WINDOW.w + WINDOW.right, ROOM.w);
   assert.equal(WINDOW.sill + WINDOW.h + 22, ROOM.h);
@@ -54,4 +55,34 @@ test('штора перекрывает окно и проходит между 
   assert.ok(CURTAIN.x <= WINDOW.x - 20 && CURTAIN.x + CURTAIN.w >= WINDOW.x + WINDOW.w + 20);
   assert.ok(CURTAIN.z - 4 > 5 && CURTAIN.z + 4 < SOFA.z);
   assert.ok(CURTAIN.x + 2 + CURTAIN.pack <= WINDOW.x && CURTAIN.x + CURTAIN.w - 2 - CURTAIN.pack >= WINDOW.x + WINDOW.w); // раздвинуты – окно открыто целиком
+});
+
+test('вторая расстановка: диван, стол и шкаф стоят в ряд без пересечений', () => {
+  const p = layout('line', 'window');
+  assert.deepEqual([BED.w, BED.d, NOTE_TABLE.w, NOTE_TABLE.d], [193.5, 124, 90, 60]);
+  assert.equal(p.side, 9.5);
+  assert.equal(r(p.z - BED.z - BED.d), r(ROOM.l - C.u - C.w - p.z - NOTE_TABLE.w));
+  assert.equal(p.aisle, 59);
+  assert.ok(CURTAIN.z + 4 < BED.z);
+  assert.ok(BED.z + BED.d < p.deskZ, 'диван не заходит к столу с ящиками');
+  for (const t of TABLES) assert.deepEqual(layout(t.id, 'window'), p); // выбор стола из первой расстановки не влияет
+});
+test('вторая расстановка: приставка под телевизором', () => {
+  const p = layout('line', 'window'), end = PS_SHELF.z + PS_SHELF.w;
+  assert.ok(PS_SHELF.y + PS5.h <= TV.y - TV.h / 2 - 10);
+  assert.ok(PS_SHELF.z >= TV.z - TV.w / 2 && end - 8 <= TV.z + TV.w / 2, 'приставка под экраном');
+  assert.ok(end < p.deskZ && PS_SHELF.d >= PS5.d);
+});
+test('вторая расстановка: кресла задвигаются, проход между ними от 50 см, дверь свободна', () => {
+  const [[a, da], [b, db]] = layout('line', 'window').chairs;
+  assert.ok(NOTE_TABLE.w - 2 * 9 >= CHAIR.w, 'между ножками');
+  assert.ok((da - CHAIR.back) - (db + CHAIR.back) >= 50);
+  assert.ok(a - CHAIR.w / 2 > BED.z + BED.d);
+  const dx = Math.max(0, ROOM.w - db - CHAIR.back - (D.x + D.w)), dz = ROOM.l - b - CHAIR.w / 2;
+  assert.ok(Math.hypot(dx, dz) >= D.leafW);
+});
+test('описания есть у обеих расстановок', () => {
+  assert.deepEqual(PLANS.map(p => p.id), ['wall', 'window']);
+  assert.equal(furniture('wall'), FURNITURE);
+  assert.deepEqual(furniture('window').map(m => m.id), FURNITURE.map(m => m.id));
 });

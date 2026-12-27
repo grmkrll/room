@@ -59,11 +59,30 @@ export const PRINTER = { w: 40, d: 32, h: 18, x: 118 };
 // кресла: ширина с подлокотниками, глубина с наклонённой спинкой; push – центр кресла от края стола
 export const CHAIR = { w: 68, d: 72, h: 127, push: 20, back: 42 };
 export const PS5 = { w: 10.4, h: 39, d: 26 };
-/** Расстановка вдоль северной стены: z от окна. */
-export function layout(id) {
-  const t = TABLES.find(t => t.id === id) || TABLES[0], z = TV.z - t.w / 2, deskZ = z + t.w + DESK.space;
-  const r = v => Math.round(v * 100) / 100;
-  return { table: t, z: r(z), deskZ: r(deskZ), free: r(ROOM.l - deskZ - DESK.w), aisle: r(ROOM.w - 2 * GAP - SOFA.d - t.d), chairs: [[r(z + t.w / 2), r(DESK.gap + t.d + CHAIR.push)], [r(deskZ + 45), r(DESK.gap + DESK.d + CHAIR.push)]], deskAisle: r(ROOM.w - 2 * GAP - SOFA.d - DESK.d) };
+
+// Две расстановки, вкладки на сайте.
+export const PLANS = [{ id: 'wall', name: 'Диван у стены', hash: '#stena' }, { id: 'window', name: 'Диван у окна', hash: '#okno' }];
+// Вторая расстановка: диван разложен спинкой к окну. w – вдоль окна от южной стены, d – спальное место, back – глубина опущенной спинки.
+export const BED = { w: 193.5, d: 124, h: 38, back: 49, gap: GAP, z: 20 };
+export const NOTE_TABLE = { w: 90, d: 60, h: 74.2 };
+export const PS_SHELF = { z: 132, w: 40, d: 28, y: 80 }; // y – верх полки
+export const TUCKED = -5; // кресло задвинуто: его центр на 5 см под столешницей
+
+const r = v => Math.round(v * 100) / 100;
+/**
+ * Где стоят предметы, см. z – от окна.
+ * chairs: [z, расстояние центра кресла от северной стены].
+ */
+export function layout(id, plan = 'wall') {
+  const own = TABLES.find(t => t.id === id) || TABLES[0], t = plan === 'window' ? TABLES[0] : own;
+  const tz = TV.z - t.w / 2, deskZ = tz + t.w + DESK.space, desk = { deskZ: r(deskZ), free: r(ROOM.l - deskZ - DESK.w) };
+  if (plan === 'window') {
+    const from = BED.z + BED.d, to = ROOM.l - WARDROBE.u - WARDROBE.w, z = (from + to - NOTE_TABLE.w) / 2; // стол посередине между диваном и шкафом
+    return { ...desk, table: NOTE_TABLE, z: r(z), side: r(z - from), aisle: r(ROOM.w - BED.gap - BED.w),
+      chairs: [[r(z + NOTE_TABLE.w / 2), r(ROOM.w - DESK.gap - NOTE_TABLE.d - TUCKED)], [r(deskZ + 45), r(DESK.gap + DESK.d + TUCKED)]] };
+  }
+  return { ...desk, table: t, z: r(tz), aisle: r(ROOM.w - 2 * GAP - SOFA.d - t.d), deskAisle: r(ROOM.w - 2 * GAP - SOFA.d - DESK.d),
+    chairs: [[r(tz + t.w / 2), r(DESK.gap + t.d + CHAIR.push)], [r(deskZ + 45), r(DESK.gap + DESK.d + CHAIR.push)]] };
 }
 export const LAMP = { d: 37.5, h: 9 }; // диаметр с фото, высота условная
 export const FURNITURE = [
@@ -81,3 +100,15 @@ export const FURNITURE = [
   { id: 'wardrobe', name: 'Шкаф', where: 'Угол у выключателя, спинкой к южной стене', size: '100 × 220 × 40 см, предложение', about: 'Две распашные двери. Глубже 40 см нельзя: шкаф закроет выключатель. Для такой глубины нужна торцевая выдвижная штанга. До дивана остаётся 39,5 см.' },
   { id: 'shelf', name: 'Полка', where: 'Восточная стена, слева от двери', size: '90 × 60 × 20 см, размер условный', about: 'Белая, зигзагом. Простенок слева от двери 99 см от наличника до угла, замерьте полку перед креплением.' },
 ];
+const MOVED = {
+  sofa: { where: 'У окна, спинкой к нему', size: 'Разложен: 193,5 × 124 см', about: 'Стоит вдоль окна, изголовье у южной стены. От окна отодвинут на 20 см, чтобы шторы свободно закрывались. Проход к окну 59 см.' },
+  tv: { where: 'Северная стена, напротив изголовья', about: 'Висит там же, где в первой расстановке. Лёжа головой к южной стене, экран видно почти прямо: его середина на 35 см ближе к двери, чем середина дивана.' },
+  'tv-table': { name: 'Стол для ноутбука', where: 'Южная стена, между диваном и шкафом', size: '90 × 74,2 × 60 см, ещё не выбран', about: 'По 9,5 см до дивана и до шкафа. Место между ними 109 см: войдёт и стол 100 см, а 120 уже нет.' },
+  desk: { where: 'Северная стена, справа от телевизора' },
+  chairs: { where: 'У стола для ноутбука и у стола с мониторами', about: 'Модель и цвет пока условные. Кресла стоят спинками друг к другу: задвинутые, они оставляют проход 56 см. Если сидеть за обоими столами сразу, спинки почти соприкоснутся.' },
+  laptop: { where: 'Стол между диваном и шкафом' },
+  ps5: { where: 'Полка под телевизором', about: 'Стоит вертикально, рядом два геймпада, короткий кабель идёт вверх к телевизору. Полка 40 × 28 см – предложение, её верх на высоте 80 см.' },
+  wardrobe: { about: 'Две распашные двери. Глубже 40 см нельзя: шкаф закроет выключатель. Для такой глубины нужна торцевая выдвижная штанга. До стола остаётся 9,5 см.' },
+};
+/** Мебель с описаниями для выбранной расстановки. */
+export const furniture = plan => plan === 'window' ? FURNITURE.map(m => ({ ...m, ...MOVED[m.id] })) : FURNITURE;

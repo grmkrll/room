@@ -12,9 +12,12 @@
 </head>
 <body>
 <h1>Комната после ремонта</h1>
+<main id="stage" role="tabpanel" aria-label="Комната">
 <canvas id="canvas" tabindex="0" aria-label="3D-модель комнаты. Перетаскивайте или используйте стрелки, чтобы повернуть, плюс и минус, чтобы приблизить. Нажмите на предмет, чтобы узнать о нём."></canvas>
 <img id="fallback" alt="Комната после ремонта" hidden>
 <p id="status" role="status">Загружаю комнату…</p>
+</main>
+<div class="tabs" id="tabs" role="tablist" aria-label="Расстановка мебели"></div>
 <div class="bar tools" id="tools">
   <button id="btn-list" aria-expanded="false" aria-controls="panel">Что в комнате</button>
   <button id="btn-door" aria-pressed="false">Открыть дверь</button>

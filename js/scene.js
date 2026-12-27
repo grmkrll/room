@@ -6,7 +6,7 @@ import { EffectComposer } from '../vendor/three/postprocessing/EffectComposer.js
 import { RenderPass } from '../vendor/three/postprocessing/RenderPass.js';
 import { GTAOPass } from '../vendor/three/postprocessing/GTAOPass.js';
 import { OutputPass } from '../vendor/three/postprocessing/OutputPass.js';
-import { ROOM, WINDOW, DOOR, SWITCH, SOFA, DESK, SHELF, TV, WARDROBE, PRINTER, layout } from './data.js';
+import { ROOM, WINDOW, DOOR, SWITCH, SOFA, BED, DESK, SHELF, TV, WARDROBE, PRINTER, PS_SHELF, layout } from './data.js';
 import { buildRoom, buildDimensions } from './room.js';
 import { whenLoaded } from './kit.js';
 
@@ -34,8 +34,8 @@ const FOCUS = {
   corner: { target: V((WINDOW.x + 6) / 100, (WINDOW.sill + WINDOW.h - 6) / 100, 0), dir: V(.55, -.22, 1), size: [.5, .4], fov: 34, curtain: false, hide: ['chairs'] },
   curtain: { target: V(W / 2, 1.25, .1), dir: V(-.12, .02, 1), size: [2.6, 2.75], fov: 48, hide: ['chairs'] },
   wallpaper: { target: V(W, 1.6, 2.35), dir: V(-1, .02, .35), size: [1.2, .9], fov: 38, hide: ['chairs'] },
-  linoleum: { target: V(W / 2, 0, 1.75), dir: V(-.12, .85, 1), size: [1.9, 1.5], fov: 42, hide: ['chairs'] },
-  'floor-plinth': { target: V(1.4, .05, .02), dir: V(-.45, .5, 1), size: [.62, .45], fov: 36, curtain: false, hide: ['chairs'] },
+  linoleum: { target: V(W / 2, 0, 1.75), dir: V(-.12, .85, 1), size: [1.9, 1.5], fov: 42, hide: ['chairs', 'bed'] },
+  'floor-plinth': { target: V(1.4, .05, .02), dir: V(-.45, .5, 1), size: [.62, .45], fov: 36, curtain: false, hide: ['chairs', 'bed'] },
   sofa: { target: V(.4, .42, (SOFA.z + SOFA.w / 2) / 100), dir: V(1, .34, .42), size: [2.5, 1.5], fov: 44, hide: ['north', 'chairs'] },
   tv: { target: V(W, (TV.y - 14) / 100, TV.z / 100), dir: V(-1, .04, .3), size: [1.7, 1.3], fov: 44, hide: ['south', 'chairs'] },
   'tv-table': { target: V(W - .3, .62, TV.z / 100), dir: V(-1, .32, .42), size: [2, 1.6], fov: 46, hide: ['south', 'chairs'] },
@@ -47,6 +47,15 @@ const FOCUS = {
   chairs: { target: V(W - .75, .6, 1.7), dir: V(-.7, .62, -1), size: [2.3, 1.55], fov: 44, hide: ['south'] },
   wardrobe: { target: V(.3, 1.08, (ROOM.l - WARDROBE.u - WARDROBE.w / 2) / 100), dir: V(1, .1, -.62), size: [1.6, 2.4], fov: 50, hide: ['north', 'chairs'] },
   shelf: { target: V((DOOR.x + DOOR.w + DOOR.casingOut + (ROOM.w - DOOR.x - DOOR.w - DOOR.casingOut) / 2) / 100, (SHELF.y + SHELF.h / 2) / 100, L - .1), dir: V(-.42, .1, -1), size: [1.35, 1.0], fov: 42, open: false, hide: ['chairs'] },
+};
+
+// предметы, которые во второй расстановке стоят в другом месте
+const NOTE = layout(null, 'window'), noteZ = (NOTE.z + NOTE.table.w / 2) / 100, FOCUS_WINDOW = {
+  sofa: { target: V((BED.gap + BED.w / 2) / 100, .3, (BED.z + BED.d / 2) / 100), dir: V(.5, .85, 1), size: [2.5, 1.7], fov: 44, hide: ['south', 'chairs'] },
+  'tv-table': { target: V(.3, .62, noteZ), dir: V(1, .4, -.28), size: [1.75, 1.45], fov: 44, hide: ['north', 'chairs'] },
+  laptop: { target: V(.32, .84, noteZ), dir: V(1, .55, -.3), size: [.95, .7], fov: 40, hide: ['north', 'chairs'] },
+  ps5: { target: V(W - .15, .98, (PS_SHELF.z + PS_SHELF.w / 2) / 100), dir: V(-1, .32, -.35), size: [.8, .75], fov: 40, hide: ['south', 'chairs'] },
+  chairs: { target: V(W / 2, .55, 2.1), dir: V(.12, .95, -1), size: [2.5, 1.7], fov: 44 },
 };
 
 const FURN = new Set(['sofa', 'tv', 'tv-table', 'desk', 'shelf', 'wardrobe', 'monitors', 'laptop', 'printer', 'curtain', 'ps5', 'chairs']);
@@ -121,7 +130,7 @@ export function createScene(canvas, on, start = {}) {
   function limits(v) {
     const inside = !!v.eye;
     controls.rotateSpeed = inside ? -.32 : .65; controls.enableZoom = !inside;
-    controls.minDistance = inside ? 0 : .12; controls.maxDistance = inside ? 1 : 14;
+    controls.minDistance = inside ? 0 : .12; controls.maxDistance = inside ? 1 : 24;
     controls.maxPolarAngle = Math.PI; controls.minPolarAngle = 0;
   }
   function go(v, instant) {
@@ -143,6 +152,8 @@ export function createScene(canvas, on, start = {}) {
     // мебель на полу не должна загораживать потолок и противоположную стену
     const hide = !controlsMoved && focus?.hide || [];
     for (const k of ['south', 'north', 'chairs']) room.F[k].visible = furnished && G.floor.visible && !hide.includes(k);
+    room.F.bed.visible = furnished && room.F.plan === 'window' && G.floor.visible && !hide.includes('bed');
+    room.F.seats[0].visible = room.F.plan === 'wall' || !hide.includes('south'); // кресло у южного стола скрываем вместе со столом
     room.F.mounted.forEach(m => { m.visible = furnished; });
     if (focus?.keep && !controlsMoved && !tween) G[focus.keep].visible = true;
     room.hall.visible = G.east.visible && G.ceiling.visible && G.floor.visible && p.x > -e && p.x < W + e && p.z > -e;
@@ -174,7 +185,7 @@ export function createScene(canvas, on, start = {}) {
     }
     if (dirty && canvas.clientWidth) { dirty = false; 
       if (renderer.shadowMap.needsUpdate) { // тень считаем по целой комнате, даже если стены скрыты в разрезе
-        room.ghosts.visible = true; Object.values(G).forEach(g => { g.visible = true; }); room.F.south.visible = room.F.north.visible = room.F.chairs.visible = furnished; room.F.mounted.forEach(m => { m.visible = furnished; }); renderer.render(scene, camera); room.ghosts.visible = false;
+        room.ghosts.visible = true; Object.values(G).forEach(g => { g.visible = true; }); room.F.south.visible = room.F.north.visible = room.F.chairs.visible = furnished; room.F.bed.visible = furnished && room.F.plan === 'window'; room.F.seats[0].visible = true; room.F.mounted.forEach(m => { m.visible = furnished; }); renderer.render(scene, camera); room.ghosts.visible = false;
       }
       cutaway(); shot = 0; paint();
     } else if (shot && shot < STILL && !tween) paint();
@@ -213,7 +224,7 @@ export function createScene(canvas, on, start = {}) {
 
   const api = {
     view(name, instant) { view = name; controlsMoved = false; go(VIEWS[name], instant); },
-    focus(id, instant) { const f = FOCUS[id]; controlsMoved = false; if (FURN.has(id) && !furnished) api.furniture(true); if (f.open !== undefined) api.door(f.open); if (f.curtain !== undefined) api.curtain(f.curtain); go(f, instant); flash(id); },
+    focus(id, instant) { const f = room.F.plan === 'window' && FOCUS_WINDOW[id] || FOCUS[id]; controlsMoved = false; if (FURN.has(id) && !furnished) api.furniture(true); if (f.open !== undefined) api.door(f.open); if (f.curtain !== undefined) api.curtain(f.curtain); go(f, instant); flash(id); },
     flash(id) { flash(id); redraw(); },
     door(open = !doorTo) { doorTo = +open; redraw(); on.door(!!doorTo); return !!doorTo; },
     curtain(v = !drapeTo) { drapeTo = +v; if (v && !furnished) api.furniture(true); redraw(); on.curtain(!!drapeTo); return !!drapeTo; },
@@ -222,14 +233,19 @@ export function createScene(canvas, on, start = {}) {
       room.sw.key.rotation.x = v ? .075 : -.075; redraw(); on.light(v); return v;
     },
     furniture(v = !furnished) { furnished = v; renderer.shadowMap.needsUpdate = true; redraw(); on.furniture(v); return v; },
-    table(id) { room.F.setTable(id); const p = layout(id); FOCUS.desk.target.z = FOCUS.monitors.target.z = (p.deskZ + DESK.w / 2) / 100; FOCUS.laptop.target.z = (p.z + (p.table.w - 34) / 2) / 100; FOCUS.printer.target.z = (p.deskZ + PRINTER.x) / 100; FOCUS.chairs.target.z = (p.chairs[0][0] + p.chairs[1][0]) / 200; FOCUS.ps5.target.z = (p.z + p.table.w - 21) / 100; renderer.shadowMap.needsUpdate = true; redraw(); },
+    plan(id, table) {
+      room.F.arrange(id, table); const p = layout(table, id), at = z => z / 100;
+      FOCUS.desk.target.z = FOCUS.monitors.target.z = at(p.deskZ + DESK.w / 2); FOCUS.printer.target.z = at(p.deskZ + PRINTER.x);
+      if (id === 'wall') { FOCUS.laptop.target.z = at(p.z + (p.table.w - 34) / 2); FOCUS.chairs.target.z = at((p.chairs[0][0] + p.chairs[1][0]) / 2); FOCUS.ps5.target.z = at(p.z + p.table.w - 21); }
+      renderer.shadowMap.needsUpdate = true; redraw();
+    },
     project(x, y, z) { const p = V(x, y, z).project(camera), r = canvas.getBoundingClientRect(); return [r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height]; },
     pad(p) { Object.assign(pad, p); resize(); },
     dims(v) { dims.forEach(d => { d.visible = v; }); redraw(); },
     get state() { return { view, door: !!doorTo, light: lightOn, curtain: !!drapeTo, shot, busy: !!tween || drape !== drapeTo || doorAt !== doorTo || !!glow }; },
     redraw,
   };
-  Object.assign(pad, start.pad); api.table(start.table);
+  Object.assign(pad, start.pad); api.plan(start.plan || 'wall', start.table);
   new ResizeObserver(resize).observe(canvas); resize();
   api.light(false); api.view('all', true); renderer.shadowMap.needsUpdate = true;
   whenLoaded(() => { renderer.shadowMap.needsUpdate = true; redraw(); on.ready(); });

@@ -1,8 +1,8 @@
 // Сборка комнаты: стены, пол, потолок, плинтусы и всё, что на них висит.
 import { THREE, mesh, box, group, sweep, makeMaterials } from './kit.js';
-import { ROOM, WINDOW as W, DOOR as D, SWITCH as S, SOFA, DESK, SHELF, TV, WARDROBE, PRINTER, layout, strips } from './data.js';
+import { ROOM, WINDOW as W, DOOR as D, SWITCH as S, SOFA, DESK, SHELF, TV, WARDROBE, BED, PS_SHELF, PRINTER, layout, strips } from './data.js';
 import { makeDoor, makeSwitch, makeWindow, makeCorner, makeLamp } from './fittings.js';
-import { makeSofa, makeDesk, makeTable, makeShelf, makeTV, makeWardrobe, makeMonitors, makeLaptop, makePrinter, makeCurtain, makePS5, makeChair, makePad, makeCable } from './furniture.js';
+import { makeSofa, makeBed, makePSShelf, makeDesk, makeTable, makeShelf, makeTV, makeWardrobe, makeMonitors, makeLaptop, makePrinter, makeCurtain, makePS5, makeChair, makePad, makeCable } from './furniture.js';
 
 const rect = (x0, y0, x1, y1, Kind = THREE.Shape) => { const s = new Kind(); s.moveTo(x0, y0); s.lineTo(x1, y0); s.lineTo(x1, y1); s.lineTo(x0, y1); s.closePath(); return s; };
 
@@ -87,16 +87,20 @@ export function buildRoom() {
   const tv = makeTV(M); tv.position.set(TV.z, TV.y, 0); G.north.userData.local.add(tv);
   const free = w - D.x - D.w - D.casingOut, shelf = makeShelf(M); shelf.position.set((free - SHELF.w) / 2, SHELF.y, 0); G.east.userData.local.add(shelf);
   const curtain = makeCurtain(M); G.west.add(curtain.root);
-  const F = { south, north, chairs, curtain, mounted: [tv, shelf, curtain.root], setTable(id) {
-    const p = layout(id); if (table) { north.remove(table); table.traverse(o => o.geometry?.dispose()); }
-    table = makeTable(M, p.table); table.position.set(p.z, 0, DESK.gap); north.add(table); desk.position.set(p.deskZ, 0, DESK.gap);
-    const T = p.table, px = p.z + T.w - 17, front = DESK.gap + T.d;
-    laptop.position.set(p.z + (T.w - 34) / 2, T.h, front - 32); ps5.position.set(px, T.h, DESK.gap + 15);
-    pads.forEach((g, i) => { g.position.set(px - 12 + i * 19, T.h, front - 12 + i * 2); g.rotation.y = i ? -.3 : .22; });
-    seats.forEach((g, i) => { g.position.set(p.chairs[i][0], 0, p.chairs[i][1]); g.rotation.y = Math.PI + (i ? .22 : -.2); });
+  const bed = stand('west'); bed.add(makeBed(M)); bed.children[0].position.set(BED.gap, 0, BED.z);
+  const psShelf = makePSShelf(M); psShelf.position.set(PS_SHELF.z, PS_SHELF.y, 0); north.add(psShelf);
+  const F = { south, north, chairs, seats, bed, curtain, plan: 'wall', mounted: [tv, shelf, curtain.root], arrange(plan, id) {
+    const p = layout(id, plan), T = p.table, far = plan === 'window'; F.plan = plan; sofa.visible = !far; psShelf.visible = far;
+    if (table) { table.removeFromParent(); table.traverse(o => o.geometry?.dispose()); }
+    table = makeTable(M, T); (far ? south : north).add(table, laptop); desk.position.set(p.deskZ, 0, DESK.gap);
+    const x0 = far ? l - p.z - T.w : p.z, front = DESK.gap + T.d; // в группе южной стены X идёт от двери к окну
+    table.position.set(x0, 0, DESK.gap); laptop.position.set(x0 + (far ? T.w : T.w - 34) / 2, T.h, front - 32);
+    const top = far ? PS_SHELF.y : T.h, px = far ? PS_SHELF.z + PS_SHELF.w - 8 : p.z + T.w - 17; ps5.position.set(px, top, far ? 14.5 : DESK.gap + 15);
+    pads.forEach((g, i) => { if (far) { g.position.set(PS_SHELF.z + 10.5, top, 7 + i * 12.5); g.rotation.y = i ? -.05 : .04; } else { g.position.set(px - 12 + i * 19, top, front - 12 + i * 2); g.rotation.y = i ? -.3 : .22; } });
+    seats.forEach((g, i) => { g.position.set(p.chairs[i][0], 0, p.chairs[i][1]); g.rotation.y = far ? (i ? Math.PI + .05 : -.06) : Math.PI + (i ? .22 : -.2); });
     if (cable) { north.remove(cable); cable.traverse(o => o.geometry?.dispose()); }
     const cx = Math.min(px, TV.z + TV.w / 2 - 12); // выходит за край столешницы и прячется за экраном
-    cable = makeCable(M, [[px, T.h + 6, DESK.gap + 3], [px, T.h + 5, 1.6], [px, T.h + 18, .7], [cx, TV.y - TV.h / 2 - 14, .7], [cx, TV.y - 6, .7], [cx, TV.y, TV.arm - 1]]); north.add(cable);
+    cable = makeCable(M, [[px, top + 6, DESK.gap + 3], [px, top + 5, 1.6], [px, top + 18, .7], [cx, TV.y - TV.h / 2 - 14, .7], [cx, TV.y - 6, .7], [cx, TV.y, TV.arm - 1]]); north.add(cable);
   } };
 
   // кусок коридора, который видно в открытую дверь изнутри

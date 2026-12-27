@@ -1,9 +1,9 @@
 // Интерфейс: виды, кнопки и карточка предмета.
-import { MATERIALS, FURNITURE, TABLES, layout } from './data.js';
+import { MATERIALS, TABLES, PLANS, layout, furniture } from './data.js';
 
 const $ = id => document.getElementById(id), nf = v => String(v).replace('.', ',');
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* хранилище закрыто */ } } };
-const ITEMS = [...MATERIALS, ...FURNITURE], COVER = new Set(['wallpaper', 'linoleum', 'floor-plinth', 'ceiling-plinth', 'handle']);
+const items = () => [...MATERIALS, ...furniture(plan)], COVER = new Set(['wallpaper', 'linoleum', 'floor-plinth', 'ceiling-plinth', 'handle']);
 const VIEWS = [['all', 'Общий'], ['inside', 'Изнутри'], ['west', 'Окно'], ['east', 'Дверь'], ['north', 'Телевизор'], ['south', 'Диван'], ['ceiling', 'Потолок']];
 // предметы без фото показаны рисунком
 const DRAWN = {
@@ -19,29 +19,31 @@ const DRAWN = {
 };
 const pic = (m, c = '') => DRAWN[m.id] || `<img src="assets/materials/${m.id}.webp" alt="" class="${c}">`;
 
-let scene = null, current = null, table = store.get('room-table');
+let scene = null, current = null, table = store.get('room-table'), view = 'all';
+const fromHash = () => PLANS.find(p => p.hash === location.hash)?.id;
+let plan = fromHash() || PLANS.find(p => p.id === store.get('room-plan'))?.id || 'wall';
 if (!TABLES.some(t => t.id === table)) table = 'line';
 
 /* ---------- карточка ---------- */
 const picker = () => `<div class="pick" role="group" aria-label="Вариант стола">${TABLES.map(t => `<button data-table="${t.id}" aria-pressed="${t.id === table}">${t.name}</button>`).join('')}</div>`;
 function describe(m) {
-  if (m.id !== 'tv-table') return m;
+  if (m.id !== 'tv-table' || plan !== 'wall') return m;
   const p = layout(table), t = p.table;
   return { ...m, size: `Пример ${t.w} × ${nf(t.h)} × ${t.d} см`, about: `Ещё не выбран, примерьте варианты. ${t.note} До дивана ${nf(p.aisle)} см.` };
 }
 function card(id) {
-  current = id; const m = describe(ITEMS.find(m => m.id === id));
+  current = id; const m = describe(items().find(m => m.id === id));
   $('card').className = 'one';
-  $('card').innerHTML = `<div class="big">${pic(m, COVER.has(id) ? 'cover' : '')}</div><h2>${m.name}</h2><p class="${m.size ? 'size' : 'about'}">${m.size || m.where}</p>${m.size ? `<p>${m.where}</p>` : ''}${m.about ? `<p>${m.about}</p>` : ''}${id === 'tv-table' ? picker() : ''}<button class="all" data-all>Все предметы</button>`;
+  $('card').innerHTML = `<div class="big">${pic(m, COVER.has(id) ? 'cover' : '')}</div><h2>${m.name}</h2><p class="${m.size ? 'size' : 'about'}">${m.size || m.where}</p>${m.size ? `<p>${m.where}</p>` : ''}${m.about ? `<p>${m.about}</p>` : ''}${id === 'tv-table' && plan === 'wall' ? picker() : ''}<button class="all" data-all>Все предметы</button>`;
   open(true);
 }
 function list() {
   const row = m => `<button class="item" data-id="${m.id}"><i>${pic(m)}</i>${m.name}</button>`;
-  current = null; $('card').className = ''; $('card').innerHTML = `<h2>Что в комнате</h2><h3>Отделка</h3>${MATERIALS.map(row).join('')}<h3>Мебель и техника</h3>${FURNITURE.map(row).join('')}`; $('card').scrollTop = 0; open(true);
+  current = null; $('card').className = ''; $('card').innerHTML = `<h2>Что в комнате</h2><h3>Отделка</h3>${MATERIALS.map(row).join('')}<h3>Мебель и техника</h3>${furniture(plan).map(row).join('')}`; $('card').scrollTop = 0; open(true);
 }
 function pads() {
   const small = matchMedia('(max-width:760px)').matches, on = !$('panel').hidden;
-  return { t: 58, l: 0, r: on && !small ? $('panel').offsetWidth + 20 : 0, b: on && small ? $('card').offsetHeight + 72 : 62 };
+  return { t: 108, l: 0, r: on && !small ? $('panel').offsetWidth + 20 : 0, b: on && small ? $('card').offsetHeight + 72 : 62 };
 }
 function open(on) { $('panel').hidden = !on; $('btn-list').setAttribute('aria-expanded', on); if (!on) current = null; scene?.pad(pads()); }
 const show = id => { card(id); for (const b of $('views').children) b.setAttribute('aria-pressed', false); if (scene) scene.focus(id); };
@@ -52,7 +54,7 @@ $('card').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if ('all' in b.dataset) list();
   else if (b.dataset.id) show(b.dataset.id);
-  else if (b.dataset.table) { table = b.dataset.table; store.set('room-table', table); scene?.table(table); card('tv-table'); $('card').querySelector(`[data-table="${table}"]`).focus(); }
+  else if (b.dataset.table) { table = b.dataset.table; store.set('room-table', table); scene?.plan(plan, table); card('tv-table'); $('card').querySelector(`[data-table="${table}"]`).focus(); }
 });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('panel').hidden) $('close').click(); });
 addEventListener('resize', () => scene?.pad(pads()));
@@ -62,13 +64,33 @@ $('views').innerHTML = VIEWS.map(([k, n]) => `<button data-view="${k}" aria-pres
 $('views').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   for (const x of $('views').children) x.setAttribute('aria-pressed', x === b);
-  open(false); scene ? scene.view(b.dataset.view) : still(b.dataset.view);
+  view = b.dataset.view; open(false); scene ? scene.view(view) : still();
 });
+
+/* ---------- расстановки ---------- */
+const MOVES = new Set(['sofa', 'tv-table', 'laptop', 'ps5', 'chairs']);
+function setPlan(id) {
+  plan = id; store.set('room-plan', id);
+  for (const b of $('tabs').children) { const on = b.dataset.plan === id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
+  $('views').querySelector('[data-view=south]').textContent = id === 'window' ? 'Стол и шкаф' : 'Диван';
+  if (scene) scene.plan(id, table); else if (!$('fallback').hidden) still();
+  if ($('panel').hidden) return;
+  if (!current) return list();
+  card(current); if (scene && MOVES.has(current)) scene.focus(current); // предмет переехал, камера едет за ним
+}
+$('tabs').innerHTML = PLANS.map(p => `<button role="tab" data-plan="${p.id}" aria-controls="stage">${p.name}</button>`).join('');
+const choose = id => { try { history.replaceState(null, '', PLANS.find(p => p.id === id).hash); } catch { /* адрес менять нельзя */ } setPlan(id); };
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.plan !== plan) choose(b.dataset.plan); });
+$('tabs').addEventListener('keydown', e => {
+  const n = PLANS.length, i = PLANS.findIndex(p => p.id === plan), to = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key];
+  if (to === undefined) return; e.preventDefault(); choose(PLANS[to].id); $('tabs').children[to].focus();
+});
+addEventListener('hashchange', () => { const id = fromHash(); if (id && id !== plan) setPlan(id); });
 const toggle = (id, on, off, act) => { $(id).setAttribute('aria-pressed', on); $(id).textContent = on ? act : off; };
 $('btn-door').onclick = () => scene.door(); $('btn-light').onclick = () => scene.light(); $('btn-curtain').onclick = () => scene.curtain(); $('btn-furn').onclick = () => scene.furniture();
 $('btn-dims').onclick = () => { const on = $('btn-dims').getAttribute('aria-pressed') !== 'true'; $('btn-dims').setAttribute('aria-pressed', on); scene.dims(on); };
 
-function still(view = 'all') { $('canvas').hidden = true; $('fallback').hidden = false; $('fallback').src = `assets/views/${view}.webp`; }
+function still() { $('canvas').hidden = true; $('fallback').hidden = false; $('fallback').src = `assets/views/${plan === 'window' ? 'window/' : ''}${view}.webp`; }
 async function start() {
   try {
     await Promise.race([document.fonts.load('600 20px "IBM Plex Sans"', '1'), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
@@ -83,9 +105,9 @@ async function start() {
         if (id === 'lamp' || id === 'switch') scene.light();
         if (id === 'door') scene.door();
         if (id === 'curtain') scene.curtain();
-        if (ITEMS.some(m => m.id === id)) { card(id); scene.flash(id); }
+        if (items().some(m => m.id === id)) { card(id); scene.flash(id); }
       },
-    }, { table, pad: pads() });
+    }, { plan, table, pad: pads() });
     window.roomScene = scene;
   } catch (e) {
     console.warn('3D недоступно:', e.message); scene = null; still();
@@ -93,4 +115,4 @@ async function start() {
     $('status').textContent = 'Браузер не поддерживает 3D, поэтому здесь готовые изображения.'; $('status').className = 'note';
   }
 }
-start();
+setPlan(plan); start();
